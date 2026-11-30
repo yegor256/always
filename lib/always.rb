@@ -32,7 +32,7 @@ require 'securerandom'
 class Always
   attr_reader :backtraces
 
-  VERSION = '0.0.0'
+  VERSION = '0.3.0'
 
   # Constructor.
   # @param [Integer] total The number of threads to run
