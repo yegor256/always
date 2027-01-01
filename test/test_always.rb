@@ -124,6 +124,43 @@ class TestAlways < Minitest::Test
     assert_equal('0/0/0', a.to_s)
   end
 
+  def test_worker_stops_own_pool
+    gate = Queue.new
+    workers = Queue.new
+    pool =
+      Always.new(1) do
+        gate.pop
+        workers << Thread.current
+        pool.stop!
+      end
+    pool.start!
+    gate << true
+    Timeout.timeout(5) { workers.pop.join }
+    assert_equal('0/0/0', pool.to_s)
+  ensure
+    pool.stop! unless pool.to_s.start_with?('0/')
+  end
+
+  def test_worker_stops_other_workers_and_restarts
+    gate = Queue.new
+    workers = Queue.new
+    pool =
+      Always.new(2) do
+        workers << Thread.current
+        gate.pop
+        pool.stop!
+      end
+    pool.start!
+    first, second = Timeout.timeout(5) { Array.new(2) { workers.pop } }
+    gate << true
+    Timeout.timeout(5) { [first, second].each(&:join) }
+    assert_equal('0/0/0', pool.to_s)
+    pool.start!
+    assert_equal('2', pool.to_s.split('/').first)
+  ensure
+    pool.stop! unless pool.to_s.start_with?('0/')
+  end
+
   def test_with_counter
     done = 0
     a =
