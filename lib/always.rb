@@ -86,13 +86,14 @@ class Always
   # Stop them all.
   def stop!
     raise(StandardError, 'It is not running now, call .start() first') if @threads.empty?
-    @threads.delete_if do |t|
+    workers, others = @threads.partition { |t| t == Thread.current }
+    others.each do |t|
       t.kill
       sleep(0.001) while t.alive?
-      true
     end
+    @threads.clear
     @cycles.swap { |_| 0 }
-    @errors.swap { |_| 0 }
+    @errors.swap { |_| 0 }.tap { workers.each(&:kill) }
   end
 
   # Represent its internal state as a string.
